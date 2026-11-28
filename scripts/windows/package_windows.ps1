@@ -36,7 +36,7 @@ if (-not $IsccPath) {
 function Copy-CleanStage([string]$src, [string]$dst) {
     if (Test-Path $dst) { Remove-Item $dst -Recurse -Force }
     New-Item -ItemType Directory -Path $dst -Force | Out-Null
-    & robocopy $src $dst /E /NFL /NDL /NJH /NJS /NC /NS /NP /XD config .git /XF '*.old' '*.conf' 'portable.flag' '*.log' | Out-Null
+    & robocopy $src $dst /E /NFL /NDL /NJH /NJS /NC /NS /NP /XD config .git /XF '*.old' '*.conf' 'portable.flag' '*.log' '*.RPT' | Out-Null
     if ($LASTEXITCODE -ge 8) { throw "robocopy failed with exit code $LASTEXITCODE" }
     Copy-Item (Join-Path $repoRoot 'LICENSE') (Join-Path $dst 'LICENSE.txt') -Force
     Copy-Item (Join-Path $repoRoot 'AUTHORS.upstream') (Join-Path $dst 'AUTHORS.upstream.txt') -Force
@@ -65,6 +65,7 @@ try {
     $portNoComp = Join-Path $tmpRoot 'portable_nocomp'
     Copy-CleanStage $cleanStage $portNoComp
     New-Item -ItemType File -Path (Join-Path $portNoComp 'portable.flag') -Force | Out-Null
+    Copy-Item (Join-Path $repoRoot 'packaging\windows\Create-Desktop-Shortcut.cmd') (Join-Path $portNoComp 'Create-Desktop-Shortcut.cmd') -Force
     $zipNoComp = Join-Path $outResolved "CodeBlocks-25.03-Turbo-$Version-win64-portable.zip"
     New-ZipPackage $portNoComp $zipNoComp
     $artifacts += $zipNoComp
@@ -75,6 +76,7 @@ try {
         $portWithComp = Join-Path $tmpRoot 'portable_mingw'
         Copy-CleanStage $portNoComp $portWithComp
         New-Item -ItemType File -Path (Join-Path $portWithComp 'portable.flag') -Force | Out-Null
+        Copy-Item (Join-Path $repoRoot 'packaging\windows\Create-Desktop-Shortcut.cmd') (Join-Path $portWithComp 'Create-Desktop-Shortcut.cmd') -Force
         & robocopy $mingwResolved (Join-Path $portWithComp 'MinGW') /E /NFL /NDL /NJH /NJS /NC /NS /NP | Out-Null
         if ($LASTEXITCODE -ge 8) { throw "robocopy MinGW failed with exit code $LASTEXITCODE" }
         $zipWithComp = Join-Path $outResolved "CodeBlocks-25.03-Turbo-$Version-win64-mingw-portable.zip"

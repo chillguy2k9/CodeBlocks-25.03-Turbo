@@ -31,6 +31,8 @@ AppPublisher=Code::Blocks 25.03 Turbo Contributors
 DefaultDirName={autopf}\CodeBlocks-25.03-Turbo
 DefaultGroupName=CodeBlocks 25.03 Turbo
 DisableProgramGroupPage=yes
+DisableDirPage=no
+UsePreviousTasks=no
 LicenseFile=..\..\LICENSE
 OutputDir={#OutputDir}
 OutputBaseFilename=CodeBlocks-25.03-Turbo-{#AppVersion}{#PkgSuffix}
@@ -49,7 +51,8 @@ WizardStyle=modern
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+Name: "desktopicon"; Description: "Create a &desktop shortcut"; GroupDescription: "Additional shortcuts:"
+Name: "startmenuicon"; Description: "Create a &Start Menu shortcut"; GroupDescription: "Additional shortcuts:"
 Name: "assoc_cpp"; Description: "Associate .c, .cpp, .cc, .cxx, .h, .hpp, and .cbp files with Code::Blocks 25.03 Turbo"; GroupDescription: "File associations:"
 
 [Files]
@@ -59,7 +62,7 @@ Source: "{#MinGWDir}\*"; DestDir: "{app}\MinGW"; Flags: ignoreversion recursesub
 #endif
 
 [Icons]
-Name: "{autoprograms}\CodeBlocks 25.03 Turbo"; Filename: "{app}\CodeBlocks-Turbo.exe"; IconFilename: "{app}\CodeBlocks-Turbo.exe"
+Name: "{autoprograms}\CodeBlocks 25.03 Turbo"; Filename: "{app}\CodeBlocks-Turbo.exe"; IconFilename: "{app}\CodeBlocks-Turbo.exe"; Tasks: startmenuicon
 Name: "{autodesktop}\CodeBlocks 25.03 Turbo"; Filename: "{app}\CodeBlocks-Turbo.exe"; IconFilename: "{app}\CodeBlocks-Turbo.exe"; Tasks: desktopicon
 
 [Registry]
