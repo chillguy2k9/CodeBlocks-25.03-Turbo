@@ -82,3 +82,60 @@ Root: HKA; Subkey: "Software\Classes\CodeBlocksTurbo.Source\shell\open\command";
 
 [Run]
 Filename: "{app}\CodeBlocks-Turbo.exe"; Description: "{cm:LaunchProgram,Code::Blocks 25.03 Turbo}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+function IsProcessRunning(const ImageName: string): Boolean;
+var
+  ResultCode: Integer;
+begin
+  Result := Exec(
+    ExpandConstant('{cmd}'),
+    '/C tasklist /NH /FI "IMAGENAME eq ' + ImageName + '" | find /I "' + ImageName + '" >nul',
+    '',
+    SW_HIDE,
+    ewWaitUntilTerminated,
+    ResultCode
+  ) and (ResultCode = 0);
+end;
+
+function IsCodeBlocksRunning(): Boolean;
+begin
+  Result :=
+    CheckForMutexes('Local\CodeBlocks2503TurboRunning') or
+    IsProcessRunning('codeblocks.exe') or
+    IsProcessRunning('CodeBlocks-Turbo.exe') or
+    IsProcessRunning('cb_console_runner.exe');
+end;
+
+function EnsureClosedBeforeAction(const ActionVerb: string; const IsSilent: Boolean): Boolean;
+begin
+  Result := True;
+  while IsCodeBlocksRunning() do
+  begin
+    if IsSilent then
+    begin
+      Result := False;
+      Exit;
+    end;
+    if MsgBox(
+      'Code::Blocks 25.03 Turbo is currently running (it may still be active in the Windows system tray).' + #13#10#13#10 +
+      'Please close it completely first (File -> Exit Completely, or right-click the tray icon -> Exit Completely), then click Retry to continue ' + ActionVerb + '.',
+      mbError,
+      MB_RETRYCANCEL
+    ) = IDCANCEL then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
+end;
+
+function InitializeSetup(): Boolean;
+begin
+  Result := EnsureClosedBeforeAction('installing', WizardSilent());
+end;
+
+function InitializeUninstall(): Boolean;
+begin
+  Result := EnsureClosedBeforeAction('uninstalling', UninstallSilent());
+end;
