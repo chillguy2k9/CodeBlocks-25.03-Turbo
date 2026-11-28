@@ -18,7 +18,7 @@ mkdir -p "$WORK_DIR" "$PREFIX"
 
 if [ ! -f "$TARBALL" ]; then
     echo "=== Downloading official Code::Blocks 25.03 source tarball ==="
-    curl -fL "https://sourceforge.net/projects/codeblocks/files/Sources/25.03/codeblocks_25.03.tar.xz/download" -o "$TARBALL"
+    curl -fL --retry 3 --retry-delay 5 "https://downloads.sourceforge.net/project/codeblocks/Sources/25.03/codeblocks_25.03.tar.xz" -o "$TARBALL"
 fi
 
 echo "=== Verifying upstream tarball SHA256 ==="
@@ -44,7 +44,11 @@ patch -p1 < "$REPO_ROOT/patches/codeblocks-25.03-turbo.patch"
 
 echo "=== Bootstrapping and configuring ==="
 if [ ! -f "$SRC/configure" ]; then
-    ACLOCAL="aclocal-1.16" AUTOMAKE="automake-1.16" ./bootstrap
+    if command -v aclocal-1.16 >/dev/null 2>&1 && command -v automake-1.16 >/dev/null 2>&1; then
+        ACLOCAL="aclocal-1.16" AUTOMAKE="automake-1.16" ./bootstrap
+    else
+        ./bootstrap
+    fi
 fi
 
 mkdir -p "$BLD" && cd "$BLD"
@@ -100,7 +104,9 @@ for f in "$PLUG_DIR"/*.dll; do
 done
 
 echo "=== Bundling UCRT64 DLLs and cleaning metadata ==="
-python3 "$REPO_ROOT/scripts/windows/bundle_dlls.py" --prefix "$PREFIX" --ucrt-bin /ucrt64/bin
+UCRT_WIN="$(cygpath -m /ucrt64/bin)"
+PREFIX_WIN="$(cygpath -m "$PREFIX")"
+python3 "$REPO_ROOT/scripts/windows/bundle_dlls.py" --prefix "$PREFIX_WIN" --ucrt-bin "$UCRT_WIN"
 rm -f "$PLUG_DIR"/*.la "$PLUG_DIR"/*.dll.a "$PREFIX/lib"/*.la
 strip --strip-unneeded "$PREFIX"/CodeBlocks-Turbo.exe "$PREFIX"/bin/*.exe "$PREFIX"/bin/*.dll "$PLUG_DIR"/*.dll || true
 
