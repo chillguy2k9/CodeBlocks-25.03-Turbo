@@ -1,0 +1,50 @@
+Code::Blocks 25.03 Turbo — Third-Party Software & License Notices
+=====================================================================
+
+Code::Blocks 25.03 Turbo is a performance- and UI-patched distribution built
+from upstream Code::Blocks 25.03 source code. The IDE, patches, and added
+plugins/tools are distributed under the GNU General Public License v3.0
+(see LICENSE).
+
+1. Code::Blocks IDE (v25.03)
+   - Website: https://www.codeblocks.org/
+   - License: GNU General Public License v3.0 (GPL-3.0); SDK (libcodeblocks)
+     under GNU Lesser General Public License v3.0 (LGPL-3.0).
+   - Upstream authors: see AUTHORS.upstream.
+
+2. wxWidgets (v3.2)
+   - Website: https://www.wxwidgets.org/
+   - License: wxWindows Library Licence v3.1 (LGPL-2.0 with binary linking
+     exception; GPL-compatible).
+
+3. GCC / MinGW-w64 Runtime Libraries (and MinGW-w64 toolchain in -mingw packages)
+   - Components: libstdc++-6, libgcc_s_seh-1, libwinpthread-1 (plus binutils,
+     gcc/g++, gdb when distributed in "-mingw" editions).
+   - Websites: https://gcc.gnu.org/ | https://www.mingw-w64.org/ |
+     https://www.msys2.org/ | https://winlibs.com/
+   - License: GPL-3.0 with GCC Runtime Library Exception v3.1, MinGW-w64
+     permissive / ZPL runtime headers, GNU LGPL / MIT for support libraries.
+
+4. Dr. MinGW (exchndl, mgwhelp)
+   - Website: https://github.com/jrfonseca/drmingw
+   - License: GNU Lesser General Public License v2.1 (LGPL-2.1).
+
+5. Additional Bundled Open-Source Runtime Libraries (Windows UCRT64)
+   - TinyXML: zlib License
+   - zlib: zlib License
+   - OpenSSL 3 (libssl, libcrypto): Apache License 2.0 (GPL-3.0 compatible)
+   - libcurl: curl License (MIT-like)
+   - libpng: libpng License (zlib/OSI)
+   - libjpeg-turbo: IJG / BSD-3-Clause / zlib
+   - libtiff: libtiff License (MIT-like)
+   - libwebp / libsharpyuv: BSD-3-Clause
+   - Expat: MIT License
+   - Brotli: MIT License
+   - PCRE2: BSD-3-Clause
+   - Zstandard (libzstd): BSD-3-Clause
+   - XZ Utils (liblzma): 0BSD / Public Domain
+   - libLerc: Apache License 2.0
+   - libjbig: GPL-2.0+
+   - libdeflate, nghttp2, nghttp3, libpsl: MIT License
+   - libssh2: BSD-3-Clause
+   - GNU libiconv, GNU gettext (libintl), libunistring, libidn2: LGPL / GPL

@@ -1,0 +1,45 @@
+# Build and staging directories
+build/
+dist/
+work/
+stage/
+
+# Compiled binaries and archives
+*.exe
+*.dll
+*.so
+*.so.*
+*.dylib
+*.a
+*.lib
+*.o
+*.lo
+*.la
+*.obj
+*.pdb
+*.zip
+*.7z
+*.tar
+*.tar.*
+*.deb
+*.rpm
+*.AppImage
+
+# Runtime / user configuration & secrets
+*.conf
+*.old
+*.orig
+*.rej
+*.bak
+.env
+*.pem
+*.key
+portable.flag
+config/
+MinGW/
+
+# IDE & OS clutter
+.DS_Store
+Thumbs.db
+*.cbp.layout
+*.depend

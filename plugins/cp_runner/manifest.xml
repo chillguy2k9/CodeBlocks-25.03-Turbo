@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes" ?>
+<CodeBlocks_plugin_manifest_file>
+    <SdkVersion major="2" minor="25" release="0" />
+    <Plugin name="CpRunnerPlugin">
+        <Value title="CP Test Runner" />
+        <Value version="1.0.0" />
+        <Value description="Competitive Programming Input/Actual/Expected Test Runner (F6) with millisecond timing, Peak RAM measurement, TLE guard, and AC/WA/TLE/RE verdicts." />
+        <Value author="Code::Blocks 25.03 Turbo Contributors" />
+        <Value authorEmail="" />
+        <Value authorWebsite="" />
+        <Value thanksTo="Code::Blocks 25.03" />
+        <Value license="GPL" />
+    </Plugin>
+</CodeBlocks_plugin_manifest_file>
