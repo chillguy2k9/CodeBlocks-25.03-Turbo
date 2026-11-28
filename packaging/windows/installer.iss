@@ -29,7 +29,7 @@ AppVersion={#AppVersion}
 AppVerName={#EditionName} {#AppVersion}
 AppPublisher=Code::Blocks 25.03 Turbo Contributors
 DefaultDirName={autopf}\CodeBlocks-25.03-Turbo
-DefaultGroupName=Code::Blocks 25.03 Turbo
+DefaultGroupName=CodeBlocks 25.03 Turbo
 DisableProgramGroupPage=yes
 LicenseFile=..\..\LICENSE
 OutputDir={#OutputDir}
@@ -53,14 +53,14 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Name: "assoc_cpp"; Description: "Associate .c, .cpp, .cc, .cxx, .h, .hpp, and .cbp files with Code::Blocks 25.03 Turbo"; GroupDescription: "File associations:"
 
 [Files]
-Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "portable.flag,config\*,*.conf,*.old,*.log"
+Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "portable.flag,config\*,*.conf,*.old,*.log,*.RPT"
 #if Str(WithMinGW) == "1"
 Source: "{#MinGWDir}\*"; DestDir: "{app}\MinGW"; Flags: ignoreversion recursesubdirs createallsubdirs
 #endif
 
 [Icons]
-Name: "{autoprograms}\Code::Blocks 25.03 Turbo"; Filename: "{app}\CodeBlocks-Turbo.exe"; IconFilename: "{app}\CodeBlocks-Turbo.exe"
-Name: "{autodesktop}\Code::Blocks 25.03 Turbo"; Filename: "{app}\CodeBlocks-Turbo.exe"; IconFilename: "{app}\CodeBlocks-Turbo.exe"; Tasks: desktopicon
+Name: "{autoprograms}\CodeBlocks 25.03 Turbo"; Filename: "{app}\CodeBlocks-Turbo.exe"; IconFilename: "{app}\CodeBlocks-Turbo.exe"
+Name: "{autodesktop}\CodeBlocks 25.03 Turbo"; Filename: "{app}\CodeBlocks-Turbo.exe"; IconFilename: "{app}\CodeBlocks-Turbo.exe"; Tasks: desktopicon
 
 [Registry]
 Root: HKA; Subkey: "Software\Classes\.cbp"; ValueType: string; ValueName: ""; ValueData: "CodeBlocksTurbo.Project"; Flags: uninsdeletevalue; Tasks: assoc_cpp
