@@ -9,40 +9,22 @@ export lt_cv_deplibs_check_method='pass_all'
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+SRC="$REPO_ROOT/codeblocks"
 WORK_DIR="${WORK_DIR:-$REPO_ROOT/work}"
 PREFIX="${PREFIX:-$WORK_DIR/stage}"
+BLD="$WORK_DIR/build-ucrt64"
 JOBS="${JOBS:-$(nproc)}"
-TARBALL="${UPSTREAM_TARBALL:-$WORK_DIR/codeblocks_25.03.tar.xz}"
 
-mkdir -p "$WORK_DIR" "$PREFIX"
-
-if [ ! -f "$TARBALL" ]; then
-    echo "=== Downloading official Code::Blocks 25.03 source tarball ==="
-    curl -fL --retry 3 --retry-delay 5 "https://downloads.sourceforge.net/project/codeblocks/Sources/25.03/codeblocks_25.03.tar.xz" -o "$TARBALL"
-fi
-
-echo "=== Verifying upstream tarball SHA256 ==="
-EXPECTED_SHA=$(awk '{print $1}' "$REPO_ROOT/patches/upstream.sha256")
-ACTUAL_SHA=$(sha256sum "$TARBALL" | awk '{print $1}')
-if [ "${EXPECTED_SHA,,}" != "${ACTUAL_SHA,,}" ]; then
-    echo "SHA256 mismatch! Expected $EXPECTED_SHA got $ACTUAL_SHA" >&2
+if [ ! -d "$SRC/src" ]; then
+    echo "Missing patched source directory: $SRC" >&2
     exit 1
 fi
 
-SRC="$WORK_DIR/codeblocks_25.03"
-BLD="$WORK_DIR/build-ucrt64"
+rm -rf "$BLD" "$PREFIX"
+mkdir -p "$WORK_DIR" "$PREFIX" "$BLD"
 
-echo "=== Extracting and patching Code::Blocks 25.03 ==="
-rm -rf "$SRC" "$BLD" "$PREFIX"
-mkdir -p "$PREFIX"
-tar -xf "$TARBALL" -C "$WORK_DIR"
+echo "=== Bootstrapping Code::Blocks 25.03 Turbo ==="
 cd "$SRC"
-for p in "$REPO_ROOT"/patches/msys2/*.patch; do
-    patch -p1 < "$p"
-done
-patch -p1 < "$REPO_ROOT/patches/codeblocks-25.03-turbo.patch"
-
-echo "=== Bootstrapping and configuring ==="
 if [ ! -f "$SRC/configure" ]; then
     if command -v aclocal-1.16 >/dev/null 2>&1 && command -v automake-1.16 >/dev/null 2>&1; then
         ACLOCAL="aclocal-1.16" AUTOMAKE="automake-1.16" ./bootstrap
@@ -51,7 +33,8 @@ if [ ! -f "$SRC/configure" ]; then
     fi
 fi
 
-mkdir -p "$BLD" && cd "$BLD"
+echo "=== Configuring (x86_64-w64-mingw32 / win32) ==="
+cd "$BLD"
 CXXFLAGS="-O2 -pipe -Wno-ignored-attributes" \
 CFLAGS="-O2 -pipe" \
 "$SRC/configure" \

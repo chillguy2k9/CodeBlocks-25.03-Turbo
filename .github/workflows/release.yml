@@ -1,9 +1,6 @@
 name: Build and Release Windows x64
 
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
       version:
@@ -32,13 +29,8 @@ jobs:
 
       - name: Resolve release metadata
         run: |
-          if ($env:GITHUB_REF -like 'refs/tags/v*') {
-            $tag = $env:GITHUB_REF_NAME
-            $ver = $tag.Substring(1)
-          } else {
-            $ver = '${{ inputs.version }}'
-            $tag = "v$ver"
-          }
+          $ver = '${{ inputs.version }}'
+          $tag = "v$ver"
           Add-Content -Path $env:GITHUB_ENV -Value "RELEASE_VERSION=$ver"
           Add-Content -Path $env:GITHUB_ENV -Value "TAG_NAME=$tag"
           Write-Host "Building version=$ver tag=$tag"
@@ -105,15 +97,12 @@ jobs:
             -Version "$env:RELEASE_VERSION" `
             -MinGWDir work\winlibs\mingw64
 
-          Copy-Item work\codeblocks_25.03.tar.xz dist\codeblocks_25.03-upstream-source.tar.xz -Force
-
           $expected = @(
             "CodeBlocks-25.03-Turbo-$env:RELEASE_VERSION-win64-portable.zip",
             "CodeBlocks-25.03-Turbo-$env:RELEASE_VERSION-win64-mingw-portable.zip",
             "CodeBlocks-25.03-Turbo-$env:RELEASE_VERSION-win64-setup.exe",
             "CodeBlocks-25.03-Turbo-$env:RELEASE_VERSION-win64-mingw-setup.exe",
-            "SHA256SUMS-windows.txt",
-            "codeblocks_25.03-upstream-source.tar.xz"
+            "SHA256SUMS-windows.txt"
           )
           foreach ($f in $expected) {
             $full = Join-Path 'dist' $f
@@ -129,7 +118,7 @@ jobs:
           retention-days: 14
 
       - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') || inputs.publish_release == true
+        if: inputs.publish_release == true
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG_NAME }}
@@ -141,4 +130,3 @@ jobs:
             dist/CodeBlocks-25.03-Turbo-*-win64-setup.exe
             dist/CodeBlocks-25.03-Turbo-*-win64-mingw-setup.exe
             dist/SHA256SUMS-windows.txt
-            dist/codeblocks_25.03-upstream-source.tar.xz

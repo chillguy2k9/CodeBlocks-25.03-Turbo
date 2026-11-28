@@ -23,7 +23,8 @@ $outResolved = (Resolve-Path $OutDir).Path
 if (-not $IsccPath) {
     $cands = @(
         'C:\Program Files (x86)\Inno Setup 6\ISCC.exe',
-        'C:\Program Files\Inno Setup 6\ISCC.exe'
+        'C:\Program Files\Inno Setup 6\ISCC.exe',
+        (Join-Path $env:LOCALAPPDATA 'Programs\Inno Setup 6\ISCC.exe')
     )
     $cmd = Get-Command iscc.exe -ErrorAction SilentlyContinue
     if ($cmd) { $cands = @($cmd.Source) + $cands }

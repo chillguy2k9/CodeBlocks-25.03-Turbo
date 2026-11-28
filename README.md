@@ -1,6 +1,7 @@
 # Code::Blocks 25.03 Turbo (Windows x64)
 
-An unofficial performance-, theming-, and competitive-programming-focused fork built from upstream **Code::Blocks 25.03** (`codeblocks_25.03.tar.xz`).
+An unofficial performance-, theming-, and competitive-programming-focused fork of **Code::Blocks 25.03**.  
+The full patched IDE source tree is included directly in [`codeblocks/`](codeblocks/) alongside the custom launcher ([`launcher/`](launcher/)), native CP Test Runner plugin ([`plugins/cp_runner/`](plugins/cp_runner/)), upgraded Console Runner ([`runner/`](runner/)), and Windows packaging scripts ([`scripts/windows/`](scripts/windows/), [`packaging/windows/`](packaging/windows/)).
 
 ## Key Improvements
 - **Instant Cold Start (~1 s):** Minimal lazy lexer & compiler XML loading, cached compiler version and XML `<if exec="...">` checks, trimmed RAM ZIP resource cache + pre-rendered PNG fast-path, deferred Squirrel VM & project wizards, and zero-flicker Frame 1 layout loading.
@@ -10,27 +11,26 @@ An unofficial performance-, theming-, and competitive-programming-focused fork b
 - **True Portable Mode:** Place an empty `portable.flag` file beside `CodeBlocks-Turbo.exe` (included automatically in Portable `.zip` releases) to keep all settings isolated in `<app>\config\`.
 - **Clean Exit & Instant-Open Tray Mode:** Fixes upstream `GetNextVisible()` shutdown debug assert and background thread hangs for fast `Exit Completely`.
 
-## Windows x64 Release Editions
+## Windows x64 Release Downloads
 | Package | Format | Compiler Included | Ideal For |
 |---|---|---|---|
-| `CodeBlocks-25.03-Turbo-<ver>-win64-portable.zip` | Portable `.zip` | No | Users who already have MinGW/MSYS2/Clang installed; extract & run `CodeBlocks-Turbo.exe` (config stays in `config\`) |
-| `CodeBlocks-25.03-Turbo-<ver>-win64-mingw-portable.zip` | Portable `.zip` | Yes (WinLibs MinGW-w64 UCRT) | USB drives & zero-setup CP machines; extract & compile right out of the box |
 | `CodeBlocks-25.03-Turbo-<ver>-win64-setup.exe` | Windows Installer | No | Clean installation with Start Menu/Desktop shortcuts and `.cpp`/`.c`/`.h`/`.cbp` associations |
-| `CodeBlocks-25.03-Turbo-<ver>-win64-mingw-setup.exe` | Windows Installer | Yes (WinLibs MinGW-w64 UCRT) | One-click full C/C++ IDE + compiler installation on fresh Windows 10/11 PCs |
+| `CodeBlocks-25.03-Turbo-<ver>-win64-mingw-setup.exe` | Windows Installer | Yes (WinLibs MinGW-w64 UCRT) | One-click full C/C++ IDE + `g++`/`gcc`/`gdb` installation on fresh Windows 10/11 PCs |
+| `CodeBlocks-25.03-Turbo-<ver>-win64-portable.zip` | Portable `.zip` | No | Extract & run `CodeBlocks-Turbo.exe` on PCs that already have MinGW/Clang (config stays in `config\`) |
+| `CodeBlocks-25.03-Turbo-<ver>-win64-mingw-portable.zip` | Portable `.zip` | Yes (WinLibs MinGW-w64 UCRT) | USB drives & zero-setup CP machines; extract & compile right out of the box |
 
-## Automated GitHub Releases
-Pushing a version tag matching `v*` (e.g. `git tag v25.03-turbo.1 && git push origin v25.03-turbo.1`) or running the **Build and Release Windows x64** GitHub Actions workflow manually builds all 4 Windows x64 packages, `SHA256SUMS-windows.txt`, and `codeblocks_25.03-upstream-source.tar.xz`, and publishes them to GitHub Releases.
-
-## Building Locally on Windows (MSYS2 UCRT64)
+## Building from Source on Windows (MSYS2 UCRT64)
 1. Install MSYS2 UCRT64 toolchain, autotools, Python 3, `zip`, `mingw-w64-ucrt-x86_64-tinyxml`, `mingw-w64-ucrt-x86_64-drmingw`, `mingw-w64-ucrt-x86_64-wxwidgets3.2-msw`, and `mingw-w64-ucrt-x86_64-wxwidgets3.2-msw-cb_headers`.
-2. Build stage directory:
+2. Clone and build directly from [`codeblocks/`](codeblocks/):
    ```bash
+   git clone https://github.com/chillguy2k9/CodeBlocks-25.03-Turbo.git
+   cd CodeBlocks-25.03-Turbo
    bash scripts/windows/build_all.sh
    ```
-3. Package Portable `.zip` (and Setup `.exe` if Inno Setup 6 is installed):
+3. Package Setup `.exe` (requires Inno Setup 6) and Portable `.zip` files:
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File scripts/windows/package_windows.ps1 `
-     -StageDir work\stage -OutDir dist -Version 25.03-turbo.1
+     -StageDir work/stage -OutDir dist -Version 25.03-turbo.1
    ```
    Pass `-MinGWDir C:\path\to\mingw64` to also generate `-mingw-portable.zip` and `-mingw-setup.exe`.
 

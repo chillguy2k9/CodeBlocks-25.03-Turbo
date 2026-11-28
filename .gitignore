@@ -1,12 +1,18 @@
-# Build and staging directories
-build/
-dist/
-work/
-stage/
+# Top-level build and packaging directories
+/build/
+/dist/
+/work/
+/stage/
+/MinGW/
+/config/
+/codeblocks/autom4te.cache/
 
-# Compiled binaries and archives
+# Compiled binaries and archives (keep upstream exchndl win32/win64 redistributables)
 *.exe
 *.dll
+!codeblocks/src/exchndl/**/
+!codeblocks/src/exchndl/**/*.exe
+!codeblocks/src/exchndl/**/*.dll
 *.so
 *.so.*
 *.dylib
@@ -26,7 +32,7 @@ stage/
 *.AppImage
 
 # Runtime / user configuration & secrets
-*.conf
+default.conf
 *.old
 *.orig
 *.rej
@@ -35,8 +41,6 @@ stage/
 *.pem
 *.key
 portable.flag
-config/
-MinGW/
 
 # IDE & OS clutter
 .DS_Store
