@@ -8,10 +8,10 @@
   #error "Pass /DOutputDir=<path>"
 #endif
 #ifndef WithMinGW
-  #define WithMinGW 0
+  #define WithMinGW "0"
 #endif
 
-#if WithMinGW == 1
+#if Str(WithMinGW) == "1"
   #ifndef MinGWDir
     #error "Pass /DMinGWDir=<path> when /DWithMinGW=1"
   #endif
@@ -54,7 +54,7 @@ Name: "assoc_cpp"; Description: "Associate .c, .cpp, .cc, .cxx, .h, .hpp, and .c
 
 [Files]
 Source: "{#StageDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "portable.flag,config\*,*.conf,*.old,*.log"
-#if WithMinGW == 1
+#if Str(WithMinGW) == "1"
 Source: "{#MinGWDir}\*"; DestDir: "{app}\MinGW"; Flags: ignoreversion recursesubdirs createallsubdirs
 #endif
 
