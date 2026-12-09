@@ -69,11 +69,11 @@ g++ -O2 -std=gnu++17 -municode -static "$REPO_ROOT/runner/cb_runner.cpp" -lpsapi
 echo "=== Building CP Test Runner plugin ==="
 PREFIX="$PREFIX" bash "$REPO_ROOT/plugins/cp_runner/build_windows.sh"
 
-echo "=== Applying lean 10-plugin C/C++ profile ==="
+echo "=== Applying lean 11-plugin C/C++ profile ==="
 PLUG_DIR="$PREFIX/lib/codeblocks/plugins"
 OPT_DIR="$PREFIX/lib/codeblocks/plugins_optional"
 mkdir -p "$OPT_DIR"
-KEEP_PLUGINS="libabbreviations.dll libAstyle.dll libcodecompletion.dll libcompiler.dll libcp_runner_plugin.dll libdebugger.dll libdefaultmimehandler.dll liboccurrenceshighlighting.dll libscriptedwizard.dll libSmartIndentCpp.dll"
+KEEP_PLUGINS="libabbreviations.dll libAstyle.dll libcodecompletion.dll libcompiler.dll libcp_runner_plugin.dll libdebugger.dll libdefaultmimehandler.dll libkeybinder.dll liboccurrenceshighlighting.dll libscriptedwizard.dll libSmartIndentCpp.dll"
 for f in "$PLUG_DIR"/*.dll; do
     [ -e "$f" ] || continue
     bn=$(basename "$f")

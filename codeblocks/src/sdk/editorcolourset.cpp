@@ -238,8 +238,8 @@ static const EditorThemePalette kEditorPalettes[] = {
       wxColour(0x7a,0x84,0x78) },
     // ── Light Palettes (11; classic_light uses stock colours) ─────────────────
     { "vscode_light_modern", false,
-      wxColour(0xff,0xff,0xff), wxColour(0x1f,0x1f,0x1f), wxColour(0xff,0xff,0xff), wxColour(0x6e,0x76,0x81),
-      wxColour(0xff,0xff,0xff), wxColour(0xff,0xff,0xff), wxColour(0x6e,0x76,0x81), wxColour(0x00,0x00,0x00),
+      wxColour(0xff,0xff,0xff), wxColour(0x1f,0x1f,0x1f), wxColour(0xf8,0xf8,0xf8), wxColour(0x6e,0x76,0x81),
+      wxColour(0xf8,0xf8,0xf8), wxColour(0xf8,0xf8,0xf8), wxColour(0x6e,0x76,0x81), wxColour(0x00,0x00,0x00),
       wxColour(0xf3,0xf6,0xfa), wxColour(0xad,0xd6,0xff), wxColour(0x00,0x80,0x00), wxColour(0x00,0x80,0x00),
       wxColour(0x00,0x00,0xff), wxColour(0xaf,0x00,0xdb), wxColour(0x26,0x7f,0x99), wxColour(0x79,0x5e,0x26),
       wxColour(0x00,0x10,0x80), wxColour(0x00,0x70,0xc1), wxColour(0xee,0x00,0x00), wxColour(0xa3,0x15,0x15),
@@ -348,6 +348,18 @@ static const EditorThemePalette* FindEditorPalette(const wxString& id)
     return nullptr;
 }
 
+static const EditorThemePalette* ResolvePaletteForColourSet(const wxString& setName)
+{
+    const EditorThemePalette* pal = FindEditorPalette(setName);
+    if (!pal && (setName.IsEmpty() || setName == COLORSET_DEFAULT))
+    {
+        const wxString appThemeId = Manager::Get()->GetConfigManager(_T("app"))->Read(_T("/app_theme/id"), _T("one_dark_pro"));
+        if (appThemeId != _T("classic_light"))
+            pal = FindEditorPalette(appThemeId);
+    }
+    return pal;
+}
+
 #ifdef __WXMSW__
 static void ApplyScintillaScrollTheme(cbStyledTextCtrl* control, bool dark)
 {
@@ -386,16 +398,43 @@ static bool IsCoreLexerFile(const wxString& filename)
     return false;
 }
 
+bool EditorColourSet::IsBuiltInAppTheme(const wxString& setName)
+{
+    return FindEditorPalette(setName) != nullptr;
+}
+
+wxString EditorColourSet::GetColourSetNameForAppTheme(const wxString& appThemeId)
+{
+    return FindEditorPalette(appThemeId) ? appThemeId : wxString(COLORSET_DEFAULT);
+}
+
+bool EditorColourSet::GetAppThemeEditorDefaults(const wxString& appThemeId, AppThemeEditorDefaults& out)
+{
+    const EditorThemePalette* pal = FindEditorPalette(appThemeId);
+    if (!pal)
+        return false;
+    out.bg           = pal->bg;
+    out.fg           = pal->fg;
+    out.gutterBg     = pal->gutterBg;
+    out.gutterFg     = pal->gutterFg;
+    out.foldBg       = pal->foldBg;
+    out.foldHi       = pal->foldHi;
+    out.foldMarkerFg = pal->foldMarkerFg;
+    out.caret        = pal->caret;
+    out.caretLineBg  = pal->caretLineBg;
+    out.selBg        = pal->selBg;
+    return true;
+}
+
 EditorColourSet::EditorColourSet(const wxString& setName)
     : m_Name(setName),
       m_allLexersLoaded(false)
 {
-    LoadAvailableSets(true);
-
-    if (setName.IsEmpty())
+    if (m_Name.IsEmpty())
         m_Name = COLORSET_DEFAULT;
-    else
-        Load();
+
+    LoadAvailableSets(true);
+    Load();
 }
 
 EditorColourSet::EditorColourSet(const EditorColourSet& other) :// copy ctor
@@ -456,6 +495,10 @@ void EditorColourSet::LoadAvailableSets(bool coreOnly)
     // no need for syntax highlighting if batch building
     if (Manager::IsBatchBuild())
         return;
+
+    std::set<HighlightLanguage> existingLangs;
+    for (OptionSetsMap::const_iterator it = m_Sets.begin(); it != m_Sets.end(); ++it)
+        existingLangs.insert(it->first);
 
     wxDir dir;
     wxString filename;
@@ -540,6 +583,221 @@ void EditorColourSet::LoadAvailableSets(bool coreOnly)
             }
             else
                 ++i;
+        }
+    }
+
+    ApplyAppThemeDefaults(existingLangs);
+}
+
+void EditorColourSet::ApplyAppThemeDefaults(const std::set<HighlightLanguage>& skipLangs)
+{
+    const EditorThemePalette* pal = ResolvePaletteForColourSet(m_Name);
+    if (!pal)
+        return;
+
+    auto setOpt = [](OptionColour* opt, const wxColour& fore, const wxColour& back,
+                     bool bold, bool italics, bool underlined)
+    {
+        opt->fore = opt->originalfore = fore;
+        opt->back = opt->originalback = back;
+        opt->bold = opt->originalbold = bold;
+        opt->italics = opt->originalitalics = italics;
+        opt->underlined = opt->originalunderlined = underlined;
+        opt->originalisStyle = opt->isStyle;
+    };
+
+    for (OptionSetsMap::iterator it = m_Sets.begin(); it != m_Sets.end(); ++it)
+    {
+        if (it->first == HL_NONE || it->first == HL_AUTO || it->second.m_Langs.IsEmpty() || skipLangs.count(it->first))
+            continue;
+
+        if (OptionColour* opt = GetOptionByValue(it->first, cbSELECTION))
+            setOpt(opt, wxNullColour, pal->selBg, false, false, false);
+        if (OptionColour* opt = GetOptionByValue(it->first, cbHIGHLIGHT_LINE))
+            setOpt(opt, wxNullColour, pal->caretLineBg, false, false, false);
+        if (OptionColour* opt = GetOptionByValue(it->first, wxSCI_STYLE_BRACELIGHT))
+            setOpt(opt, pal->braceFg, pal->braceBg, true, false, false);
+        if (OptionColour* opt = GetOptionByValue(it->first, wxSCI_STYLE_BRACEBAD))
+            setOpt(opt, pal->braceBadFg, wxNullColour, true, false, false);
+        if (OptionColour* opt = GetOptionByValue(it->first, wxSCI_STYLE_INDENTGUIDE))
+            setOpt(opt, pal->indentGuide, wxNullColour, false, false, false);
+
+        if (it->second.m_Lexers == wxSCI_LEX_CPP)
+        {
+            for (unsigned int i = 0; i < it->second.m_Colours.GetCount(); ++i)
+            {
+                OptionColour* opt = it->second.m_Colours.Item(i);
+                if (!opt || !opt->isStyle)
+                    continue;
+                if (opt->value == 34 || opt->value == 35 || opt->value == 37)
+                    continue;
+
+                switch (opt->value)
+                {
+                    case 0:
+                        setOpt(opt, pal->fg, pal->bg, false, false, false);
+                        break;
+                    case 11:
+                        opt->name = _("Identifier");
+                        setOpt(opt, pal->variable, wxNullColour, false, false, false);
+                        break;
+                    case 1:
+                    case 2:
+                        setOpt(opt, pal->comment, wxNullColour, false, true, false);
+                        break;
+                    case 23:
+                        setOpt(opt, pal->comment, wxNullColour, false, true, false);
+                        break;
+                    case 3:
+                    case 15:
+                    case 24:
+                        setOpt(opt, pal->docComment, wxNullColour, opt->bold, opt->italics, opt->underlined);
+                        break;
+                    case 17:
+                        setOpt(opt, pal->controlKw, wxNullColour, opt->bold, opt->italics, opt->underlined);
+                        break;
+                    case 18:
+                        setOpt(opt, pal->braceBadFg, wxNullColour, opt->bold, opt->italics, opt->underlined);
+                        break;
+                    case 4:
+                        setOpt(opt, pal->number, wxNullColour, opt->bold, opt->italics, opt->underlined);
+                        break;
+                    case 5:
+                        setOpt(opt, pal->keyword, wxNullColour, false, opt->italics, opt->underlined);
+                        break;
+                    case 16:
+                        setOpt(opt, pal->variable, wxNullColour, false, opt->italics, opt->underlined);
+                        break;
+                    case 19:
+                        setOpt(opt, pal->typeClass, wxNullColour, false, opt->italics, opt->underlined);
+                        break;
+                    case 6:
+                    case 12:
+                    case 20:
+                        setOpt(opt, pal->string, wxNullColour, opt->bold, opt->italics, opt->underlined);
+                        break;
+                    case 7:
+                        setOpt(opt, opt->name.Lower().Contains(wxT("string")) ? pal->string : pal->character,
+                               wxNullColour, opt->bold, opt->italics, opt->underlined);
+                        break;
+                    case 8:
+                        setOpt(opt, pal->fg, wxNullColour, opt->bold, opt->italics, opt->underlined);
+                        break;
+                    case 9:
+                        setOpt(opt, pal->preproc, wxNullColour, false, opt->italics, opt->underlined);
+                        break;
+                    case 10:
+                        setOpt(opt, pal->operatorCol, wxNullColour, false, opt->italics, opt->underlined);
+                        break;
+                    case 50:
+                        setOpt(opt, pal->inactiveFg, wxNullColour, false, true, false);
+                        break;
+                    default:
+                        if (opt->value >= 64)
+                            setOpt(opt, pal->inactiveFg, wxNullColour, opt->bold, opt->italics, opt->underlined);
+                        break;
+                }
+            }
+
+            struct SemanticStyleDef { int val; wxString name; wxColour col; };
+            const SemanticStyleDef semanticDefs[] = {
+                { 27, _("Escape sequence"),  pal->escapeSeq },
+                { 28, _("Control keyword"),  pal->controlKw },
+                { 29, _("Function call"),    pal->funcCol },
+                { 30, _("Macro / constant"), pal->macroCol },
+                { 31, _("Include header"),   pal->string }
+            };
+            for (const auto& sd : semanticDefs)
+            {
+                if (OptionColour* opt = GetOptionByValue(it->first, sd.val))
+                {
+                    opt->name = sd.name;
+                    setOpt(opt, sd.col, wxNullColour, false, false, false);
+                }
+                else
+                {
+                    AddOption(it->first, sd.name, sd.val, sd.col, wxNullColour, false, false, false, true);
+                }
+            }
+        }
+        else
+        {
+            for (unsigned int i = 0; i < it->second.m_Colours.GetCount(); ++i)
+            {
+                OptionColour* opt = it->second.m_Colours.Item(i);
+                if (!opt || !opt->isStyle)
+                    continue;
+                if (opt->value == 34 || opt->value == 35 || opt->value == 37)
+                    continue;
+
+                const wxString lowerName = opt->name.Lower();
+                if (opt->value == 0 || opt->name == wxT("Default"))
+                {
+                    const wxColour backCol = (opt->value == 0) ? pal->bg : wxNullColour;
+                    setOpt(opt, pal->fg, backCol, false, false, false);
+                }
+                else if (opt->value >= 64 || lowerName.Contains(wxT("inactive")))
+                {
+                    setOpt(opt, pal->inactiveFg, wxNullColour, opt->bold, opt->italics, opt->underlined);
+                }
+                else
+                {
+                    wxColour newBack = opt->back;
+                    if (newBack == wxColour(255, 255, 255) || (pal->isDark && newBack.IsOk()))
+                        newBack = wxNullColour;
+
+                    wxColour newFore = opt->fore;
+                    if (!pal->isDark)
+                    {
+                        if (!newFore.IsOk() || newFore == *wxBLACK)
+                            newFore = pal->fg;
+                    }
+                    else
+                    {
+                        if (lowerName.Contains(wxT("doc")))
+                            newFore = pal->docComment;
+                        else if (lowerName.Contains(wxT("comment")))
+                            newFore = pal->comment;
+                        else if (lowerName.Contains(wxT("error")) || lowerName.Contains(wxT("bad")))
+                            newFore = pal->braceBadFg;
+                        else if (lowerName.Contains(wxT("char")))
+                            newFore = pal->character;
+                        else if (lowerName.Contains(wxT("string")) || lowerName.Contains(wxT("verbatim")) ||
+                                 lowerName.Contains(wxT("cdata")) || lowerName.Contains(wxT("here")) ||
+                                 lowerName.Contains(wxT("value")))
+                            newFore = pal->string;
+                        else if (lowerName.Contains(wxT("number")) || lowerName.Contains(wxT("numeric")))
+                            newFore = pal->number;
+                        else if (lowerName.Contains(wxT("preproc")) || lowerName.Contains(wxT("directive")) ||
+                                 lowerName.Contains(wxT("include")))
+                            newFore = pal->preproc;
+                        else if (lowerName.Contains(wxT("operator")) || lowerName.Contains(wxT("symbol")))
+                            newFore = pal->operatorCol;
+                        else if (lowerName.Contains(wxT("class")) || lowerName.Contains(wxT("type")) ||
+                                 lowerName.Contains(wxT("struct")) || lowerName.Contains(wxT("tag")))
+                            newFore = pal->typeClass;
+                        else if (lowerName.Contains(wxT("func")) || lowerName.Contains(wxT("definiton")) ||
+                                 lowerName.Contains(wxT("method")))
+                            newFore = pal->funcCol;
+                        else if (lowerName.Contains(wxT("macro")) || lowerName.Contains(wxT("const")) ||
+                                 lowerName.Contains(wxT("entity")) || lowerName.Contains(wxT("decorator")) ||
+                                 lowerName.Contains(wxT("regex")))
+                            newFore = pal->macroCol;
+                        else if (lowerName.Contains(wxT("keyword")) || lowerName.Contains(wxT("instruction")) ||
+                                 lowerName.Contains(wxT("command")) || lowerName.Contains(wxT("section")) ||
+                                 lowerName.Contains(wxT("word")))
+                            newFore = pal->keyword;
+                        else if (lowerName.Contains(wxT("var")) || lowerName.Contains(wxT("scalar")) ||
+                                 lowerName.Contains(wxT("param")) || lowerName.Contains(wxT("ident")) ||
+                                 lowerName.Contains(wxT("attribute")))
+                            newFore = pal->variable;
+                        else if (!newFore.IsOk() ||
+                                 (0.299 * newFore.Red() + 0.587 * newFore.Green() + 0.114 * newFore.Blue()) < 110.0)
+                            newFore = pal->fg;
+                    }
+                    setOpt(opt, newFore, newBack, opt->bold, opt->italics, opt->underlined);
+                }
+            }
         }
     }
 }
@@ -945,6 +1203,13 @@ void EditorColourSet::Apply(HighlightLanguage lang, cbStyledTextCtrl* control, b
         DoApplyStyle(control, wxSCI_STYLE_DEFAULT, defaults);
     control->StyleClearAll();
 
+    const EditorThemePalette* pal = ResolvePaletteForColourSet(m_Name);
+    if (pal)
+    {
+        for (int s = 64; s < 128; ++s)
+            control->StyleSetForeground(s, pal->inactiveFg);
+    }
+
     control->SetLexer(mset.m_Lexers);
 
     // Calling StyleClearAll above clears the style for the line numbers, so we have to re-apply it.
@@ -997,53 +1262,26 @@ void EditorColourSet::Apply(HighlightLanguage lang, cbStyledTextCtrl* control, b
             control->SetKeyWords(i, mset.m_Keywords[i]);
     }
 
-    const wxString appThemeId = Manager::Get()->GetConfigManager(_T("app"))->Read(_T("/app_theme/id"), _T("one_dark_pro"));
-    const EditorThemePalette* pal = FindEditorPalette(appThemeId);
+    control->SetCaretForeground(colours->GetColour(wxT("editor_caret")));
+    control->SetFoldMarginColour(true, colours->GetColour(wxT("editor_margin_chrome")));
+    control->SetFoldMarginHiColour(true, colours->GetColour(wxT("editor_margin_chrome_highlight")));
+
     if (pal)
     {
-        control->StyleSetBackground(wxSCI_STYLE_DEFAULT, pal->bg);
-        control->StyleSetForeground(wxSCI_STYLE_DEFAULT, pal->fg);
-        for (int s = 0; s < 128; ++s)
-        {
-            if (s == wxSCI_STYLE_DEFAULT || s == wxSCI_STYLE_LINENUMBER || s == wxSCI_STYLE_BRACELIGHT || s == wxSCI_STYLE_CALLTIP)
-                continue;
-            control->StyleSetBackground(s, pal->bg);
-            if (s >= 64)
-                control->StyleSetForeground(s, pal->inactiveFg);
-            else if (s == 0 || s == 11)
-                control->StyleSetForeground(s, pal->fg);
-        }
-
-        control->StyleSetForeground(wxSCI_STYLE_LINENUMBER, pal->gutterFg);
-        control->StyleSetBackground(wxSCI_STYLE_LINENUMBER, pal->gutterBg);
-        control->StyleSetForeground(wxSCI_STYLE_BRACELIGHT, pal->braceFg);
-        control->StyleSetBackground(wxSCI_STYLE_BRACELIGHT, pal->braceBg);
-        control->StyleSetBold(wxSCI_STYLE_BRACELIGHT, true);
-        control->StyleSetForeground(wxSCI_STYLE_BRACEBAD, pal->braceBadFg);
-        control->StyleSetBackground(wxSCI_STYLE_BRACEBAD, pal->bg);
-        control->StyleSetBold(wxSCI_STYLE_BRACEBAD, true);
-        control->StyleSetForeground(wxSCI_STYLE_INDENTGUIDE, pal->indentGuide);
-        control->StyleSetBackground(wxSCI_STYLE_INDENTGUIDE, pal->bg);
-        control->StyleSetForeground(wxSCI_STYLE_CALLTIP, pal->fg);
-        control->StyleSetBackground(wxSCI_STYLE_CALLTIP, pal->gutterBg);
-
-        control->SetCaretForeground(pal->caret);
-        control->SetCaretLineVisible(true);
-        control->SetCaretLineBackground(pal->caretLineBg);
-        control->SetSelBackground(true, pal->selBg);
-        control->SetSelForeground(false, pal->fg);
-        control->SetFoldMarginColour(true, pal->foldBg);
-        control->SetFoldMarginHiColour(true, pal->foldHi);
+        const wxColour calltipFg = (defaults && defaults->fore.IsOk()) ? defaults->fore : pal->fg;
+        control->StyleSetForeground(wxSCI_STYLE_CALLTIP, calltipFg);
+        control->StyleSetBackground(wxSCI_STYLE_CALLTIP, colours->GetColour(wxT("editor_linenumbers_bg")));
 
         const int foldMarkers[] = {
             wxSCI_MARKNUM_FOLDEREND, wxSCI_MARKNUM_FOLDEROPENMID, wxSCI_MARKNUM_FOLDERMIDTAIL,
             wxSCI_MARKNUM_FOLDERTAIL, wxSCI_MARKNUM_FOLDERSUB, wxSCI_MARKNUM_FOLDER,
             wxSCI_MARKNUM_FOLDEROPEN
         };
+        const wxColour foldBgCol = colours->GetColour(wxT("editor_margin_chrome"));
         for (int m : foldMarkers)
         {
             control->MarkerSetForeground(m, pal->foldMarkerFg);
-            control->MarkerSetBackground(m, pal->foldBg);
+            control->MarkerSetBackground(m, foldBgCol);
         }
 
         if (mset.m_Lexers == wxSCI_LEX_CPP)
@@ -1052,61 +1290,19 @@ void EditorColourSet::Apply(HighlightLanguage lang, cbStyledTextCtrl* control, b
             control->SetProperty(wxT("lexer.cpp.escape.sequence"), wxT("1"));
             control->SetProperty(wxT("lexer.cpp.turbo.semantic"), wxT("1"));
             cbStyledTextCtrl::GetPreprocessorLexerStyles()[wxSCI_LEX_CPP].insert(31);
-
-            const int cleanStyles[] = { 5, 9, 10, 11, 16, 19, 27, 28, 29, 30, 31 };
-            for (int cs : cleanStyles)
-                control->StyleSetBold(cs, false);
-
-            control->StyleSetForeground(0, pal->fg);
-            control->StyleSetForeground(11, pal->variable);
-            control->StyleSetForeground(16, pal->variable);
-            control->StyleSetForeground(1, pal->comment);
-            control->StyleSetItalic(1, true);
-            control->StyleSetForeground(2, pal->comment);
-            control->StyleSetItalic(2, true);
-            control->StyleSetForeground(23, pal->comment);
-            control->StyleSetForeground(3, pal->docComment);
-            control->StyleSetForeground(15, pal->docComment);
-            control->StyleSetForeground(24, pal->docComment);
-            control->StyleSetForeground(17, pal->controlKw);
-            control->StyleSetForeground(18, pal->braceBadFg);
-            control->StyleSetForeground(4, pal->number);
-            control->StyleSetForeground(5, pal->keyword);
-            control->StyleSetForeground(6, pal->string);
-            control->StyleSetForeground(12, pal->string);
-            control->StyleSetForeground(20, pal->string);
-            control->StyleSetForeground(31, pal->string);
-            control->StyleSetForeground(7, pal->character);
-            control->StyleSetForeground(8, pal->fg);
-            control->StyleSetForeground(9, pal->preproc);
-            control->StyleSetForeground(10, pal->operatorCol);
-            control->StyleSetForeground(19, pal->typeClass);
-            control->StyleSetForeground(27, pal->escapeSeq);
-            control->StyleSetForeground(28, pal->controlKw);
-            control->StyleSetForeground(29, pal->funcCol);
-            control->StyleSetForeground(30, pal->macroCol);
         }
-        else
-        {
-            for (int s = 1; s < 32; ++s)
-                control->StyleSetForeground(s, pal->fg);
-        }
-#ifdef __WXMSW__
-        ApplyScintillaScrollTheme(control, pal->isDark);
-#endif
     }
-    else
+    else if (mset.m_Lexers == wxSCI_LEX_CPP)
     {
-        if (mset.m_Lexers == wxSCI_LEX_CPP)
-        {
-            control->SetProperty(wxT("styling.within.preprocessor"), wxT("0"));
-            control->SetProperty(wxT("lexer.cpp.escape.sequence"), wxT("0"));
-            control->SetProperty(wxT("lexer.cpp.turbo.semantic"), wxT("0"));
-        }
-#ifdef __WXMSW__
-        ApplyScintillaScrollTheme(control, false);
-#endif
+        control->SetProperty(wxT("styling.within.preprocessor"), wxT("0"));
+        control->SetProperty(wxT("lexer.cpp.escape.sequence"), wxT("0"));
+        control->SetProperty(wxT("lexer.cpp.turbo.semantic"), wxT("0"));
     }
+#ifdef __WXMSW__
+    const bool useDarkScroll = pal ? pal->isDark
+                                   : Manager::Get()->GetConfigManager(_T("app"))->ReadBool(_T("/app_theme/is_dark"), false);
+    ApplyScintillaScrollTheme(control, useDarkScroll);
+#endif
 
     if (colourise)
         control->Colourise(0, -1); // the *most* important part!

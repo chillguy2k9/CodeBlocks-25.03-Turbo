@@ -166,7 +166,16 @@ EditorManager::EditorManager()
         m_pNotebook->SetWindowStyleFlag(m_pNotebook->GetWindowStyleFlag() | wxAUI_NB_BOTTOM);
 
     Manager::Get()->GetLogManager()->DebugLog(_T("Initialize EditColourSet ....."));
-    m_Theme = new EditorColourSet(Manager::Get()->GetConfigManager(_T("editor"))->Read(_T("/colour_sets/active_colour_set"), COLORSET_DEFAULT));
+    {
+        ConfigManager* edCfg = Manager::Get()->GetConfigManager(_T("editor"));
+        wxString activeSet = edCfg->Read(_T("/colour_sets/active_colour_set"), wxEmptyString);
+        if (activeSet.IsEmpty())
+        {
+            const wxString appThemeId = Manager::Get()->GetConfigManager(_T("app"))->Read(_T("/app_theme/id"), _T("one_dark_pro"));
+            activeSet = EditorColourSet::GetColourSetNameForAppTheme(appThemeId);
+        }
+        m_Theme = new EditorColourSet(activeSet);
+    }
     Manager::Get()->GetLogManager()->DebugLog(_T("Initialize EditColourSet: done."));
 
     Manager::Get()->GetAppWindow()->PushEventHandler(this);

@@ -33,7 +33,7 @@ void ColourManager::Load()
         else
         {
             ColourDef def;
-            def.value = def.defaultValue = colour;
+            def.value = def.defaultValue = def.stockDefaultValue = colour;
             m_colours[id] = def;
         }
     }
@@ -61,32 +61,63 @@ void ColourManager::RegisterColour(const wxString &category, const wxString &nam
         it->second.name = name;
         it->second.category = category;
         it->second.defaultValue = defaultColour;
+        it->second.stockDefaultValue = defaultColour;
     }
     else
     {
         ColourDef def;
         def.name = name;
         def.category = category;
-        def.value = def.defaultValue = defaultColour;
+        def.value = def.defaultValue = def.stockDefaultValue = defaultColour;
         m_colours[lowerID] = def;
     }
 }
 
+void ColourManager::SetDefaultColour(const wxString &id, const wxColour &defaultColour)
+{
+    const wxString lowerID = id.Lower();
+    ColourDefMap::iterator it = m_colours.find(lowerID);
+    if (it == m_colours.end())
+        return;
+
+    const bool wasDefault = (it->second.value == it->second.defaultValue);
+    it->second.defaultValue = defaultColour;
+    if (wasDefault)
+    {
+        ConfigManager *config = Manager::Get()->GetConfigManager(wxT("colours"));
+        if (!config || !config->Exists(wxT("list/") + lowerID))
+            it->second.value = defaultColour;
+    }
+}
+
+void ColourManager::ResetDefaultColour(const wxString &id)
+{
+    const wxString lowerID = id.Lower();
+    ColourDefMap::iterator it = m_colours.find(lowerID);
+    if (it == m_colours.end())
+        return;
+
+    const wxColour stock = it->second.stockDefaultValue.IsOk()
+                               ? it->second.stockDefaultValue
+                               : it->second.defaultValue;
+    SetDefaultColour(lowerID, stock);
+}
+
 wxColour ColourManager::GetColour(const wxString &id) const
 {
-    ColourDefMap::const_iterator it = m_colours.find(id);
+    ColourDefMap::const_iterator it = m_colours.find(id.Lower());
     return it != m_colours.end() ? it->second.value : *wxBLACK;
 }
 
 wxColour ColourManager::GetDefaultColour(const wxString &id) const
 {
-    ColourDefMap::const_iterator it = m_colours.find(id);
+    ColourDefMap::const_iterator it = m_colours.find(id.Lower());
     return it != m_colours.end() ? it->second.defaultValue : *wxBLACK;
 }
 
 void ColourManager::SetColour(const wxString &id, const wxColour &colour)
 {
-    ColourDefMap::iterator it = m_colours.find(id);
+    ColourDefMap::iterator it = m_colours.find(id.Lower());
     if (it != m_colours.end())
         it->second.value = colour;
 }

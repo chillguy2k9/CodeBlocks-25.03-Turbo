@@ -20,6 +20,8 @@ class DLLIMPORT ColourManager : public Mgr<ColourManager>
         void Save();
         void RegisterColour(const wxString &category, const wxString &name,
                             const wxString &id, const wxColour &defaultColour);
+        void SetDefaultColour(const wxString &id, const wxColour &defaultColour);
+        void ResetDefaultColour(const wxString &id);
         wxColour GetColour(const wxString &id) const;
         wxColour GetDefaultColour(const wxString &id) const;
         void SetColour(const wxString &id, const wxColour &colour);
@@ -27,7 +29,7 @@ class DLLIMPORT ColourManager : public Mgr<ColourManager>
         struct ColourDef
         {
             wxString category, name;
-            wxColour value, defaultValue;
+            wxColour value, defaultValue, stockDefaultValue;
 
             bool IsValid() const
             {

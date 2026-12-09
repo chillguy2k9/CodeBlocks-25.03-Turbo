@@ -617,9 +617,14 @@ void EditorConfigurationDlg::LoadThemes()
     {
         cmbThemes->Append(cfg->Read(_T("/colour_sets/") + list[i] + _T("/name"), list[i]));
     }
-    if (cmbThemes->GetCount() == 0)
+    EditorColourSet* activeCs = Manager::Get()->GetEditorManager()->GetColourSet();
+    wxString group = cfg->Read(_T("/colour_sets/active_colour_set"), wxEmptyString);
+    if (group.IsEmpty())
+        group = activeCs ? activeCs->GetName() : wxString(COLORSET_DEFAULT);
+    if (cmbThemes->FindString(COLORSET_DEFAULT) == wxNOT_FOUND)
         cmbThemes->Append(COLORSET_DEFAULT);
-    wxString group = cfg->Read(_T("/colour_sets/active_colour_set"), COLORSET_DEFAULT);
+    if (!group.IsEmpty() && cmbThemes->FindString(group) == wxNOT_FOUND)
+        cmbThemes->Append(group);
     long int cookie = cmbThemes->FindString(group);
     if (cookie == wxNOT_FOUND)
         cookie = 0;
@@ -656,8 +661,9 @@ void EditorConfigurationDlg::ChangeTheme()
     if (cmbThemes->GetSelection() == wxNOT_FOUND)
         cmbThemes->SetSelection(0);
     wxString key = cmbThemes->GetStringSelection();
-    XRCCTRL(*this, "btnColoursRenameTheme", wxButton)->Enable(key != COLORSET_DEFAULT);
-    XRCCTRL(*this, "btnColoursDeleteTheme", wxButton)->Enable(key != COLORSET_DEFAULT);
+    const bool canModifySet = (key != COLORSET_DEFAULT && !EditorColourSet::IsBuiltInAppTheme(key));
+    XRCCTRL(*this, "btnColoursRenameTheme", wxButton)->Enable(canModifySet);
+    XRCCTRL(*this, "btnColoursDeleteTheme", wxButton)->Enable(canModifySet);
 
     if (m_Theme)
         delete m_Theme;

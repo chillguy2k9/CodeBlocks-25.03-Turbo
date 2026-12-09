@@ -11,6 +11,12 @@ The full patched IDE source tree is included directly in [`codeblocks/`](codeblo
 - **True Portable Mode:** Place an empty `portable.flag` file beside `CodeBlocks-Turbo.exe` (included automatically in Portable `.zip` releases) to keep all settings isolated in `<app>\config\`.
 - **Clean Exit & Instant-Open Tray Mode:** Fixes upstream `GetNextVisible()` shutdown debug assert and background thread hangs for fast `Exit Completely`.
 
+## Editor preferences
+
+- To assign a keyboard shortcut to a menu command, open **Settings → Editor → Keyboard shortcuts**.
+- To change the line number background, open **Settings → Environment → Colours** and select **Editor : Line numbers background colour**. **Reset** restores the default for the current app theme.
+- To change the text background for C/C++, open **Settings → Editor → Syntax highlighting**, choose **C/C++**, select **Default**, and change **Background**.
+
 ## Windows x64 Release Downloads
 | Package | Format | Compiler Included | Ideal For |
 |---|---|---|---|

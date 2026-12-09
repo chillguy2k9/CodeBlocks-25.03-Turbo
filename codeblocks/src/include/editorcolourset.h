@@ -79,6 +79,24 @@ WX_DECLARE_STRING_HASH_MAP(OptionSet, OptionSetsMap);
 class DLLIMPORT EditorColourSet
 {
     public:
+        struct AppThemeEditorDefaults
+        {
+            wxColour bg;
+            wxColour fg;
+            wxColour gutterBg;
+            wxColour gutterFg;
+            wxColour foldBg;
+            wxColour foldHi;
+            wxColour foldMarkerFg;
+            wxColour caret;
+            wxColour caretLineBg;
+            wxColour selBg;
+        };
+
+        static bool IsBuiltInAppTheme(const wxString& setName);
+        static wxString GetColourSetNameForAppTheme(const wxString& appThemeId);
+        static bool GetAppThemeEditorDefaults(const wxString& appThemeId, AppThemeEditorDefaults& out);
+
         EditorColourSet(const wxString& setName = COLORSET_DEFAULT);
         EditorColourSet(const EditorColourSet& other); // copy ctor
         ~EditorColourSet();
@@ -108,6 +126,7 @@ class DLLIMPORT EditorColourSet
 
         HighlightLanguage GetLanguageForFilename(const wxString& filename);
         void EnsureAllLexersLoaded();
+        bool AreAllLexersLoaded() const { return m_allLexersLoaded; }
         wxString GetLanguageName(HighlightLanguage lang);
         wxString GetName(){ return m_Name; }
         void SetName(const wxString& name){ m_Name = name; }
@@ -140,6 +159,7 @@ class DLLIMPORT EditorColourSet
     private:
         void DoApplyStyle(cbStyledTextCtrl* control, int value, OptionColour* option);
         void LoadAvailableSets(bool coreOnly = true);
+        void ApplyAppThemeDefaults(const std::set<HighlightLanguage>& skipLangs);
         void Load();
         void ClearAllOptionColours();
 

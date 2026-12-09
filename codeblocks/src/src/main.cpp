@@ -1794,31 +1794,41 @@ static void SyncColourManagerForTheme(const AppThemeDef &theme) {
                          "start_here_link",
                          "start_here_text"};
     for (const char *id : ids)
-      cm->SetColour(id, cm->GetDefaultColour(id));
+      cm->ResetDefaultColour(id);
     return;
   }
-  cm->SetColour("editor_caret", theme.brightFg);
-  cm->SetColour("editor_linenumbers_fg", theme.mutedFg);
-  cm->SetColour("editor_linenumbers_bg", theme.editorBg);
-  cm->SetColour("editor_margin_chrome", theme.editorBg);
-  cm->SetColour("editor_margin_chrome_highlight", theme.editorBg);
-  cm->SetColour("start_here_background", theme.editorBg);
-  cm->SetColour("start_here_link", theme.accent);
-  cm->SetColour("start_here_text", theme.fg);
+
+  EditorColourSet::AppThemeEditorDefaults pal;
+  const bool hasPal =
+      EditorColourSet::GetAppThemeEditorDefaults(wxString::FromUTF8(theme.id), pal);
+
+  cm->SetDefaultColour("editor_caret",
+                       hasPal ? pal.caret : theme.brightFg);
+  cm->SetDefaultColour("editor_linenumbers_fg",
+                       hasPal ? pal.gutterFg : theme.mutedFg);
+  cm->SetDefaultColour("editor_linenumbers_bg",
+                       hasPal ? pal.gutterBg : theme.editorBg);
+  cm->SetDefaultColour("editor_margin_chrome",
+                       hasPal ? pal.foldBg : theme.editorBg);
+  cm->SetDefaultColour("editor_margin_chrome_highlight",
+                       hasPal ? pal.foldHi : theme.editorBg);
+  cm->SetDefaultColour("start_here_background", theme.editorBg);
+  cm->SetDefaultColour("start_here_link", theme.accent);
+  cm->SetDefaultColour("start_here_text", theme.fg);
   if (theme.isDark) {
-    cm->SetColour("logs_success_text", wxColour(0x73, 0xc9, 0x91));
-    cm->SetColour("logs_warning_text", wxColour(0xe5, 0xc0, 0x7b));
-    cm->SetColour("logs_error_text", wxColour(0xf4, 0x87, 0x71));
-    cm->SetColour("logs_critical_text", *wxWHITE);
-    cm->SetColour("logs_critical_back", wxColour(0x9e, 0x2a, 0x2b));
-    cm->SetColour("logs_critical_text_listctrl", wxColour(0xff, 0x7b, 0x72));
+    cm->SetDefaultColour("logs_success_text", wxColour(0x73, 0xc9, 0x91));
+    cm->SetDefaultColour("logs_warning_text", wxColour(0xe5, 0xc0, 0x7b));
+    cm->SetDefaultColour("logs_error_text", wxColour(0xf4, 0x87, 0x71));
+    cm->SetDefaultColour("logs_critical_text", *wxWHITE);
+    cm->SetDefaultColour("logs_critical_back", wxColour(0x9e, 0x2a, 0x2b));
+    cm->SetDefaultColour("logs_critical_text_listctrl", wxColour(0xff, 0x7b, 0x72));
   } else {
-    cm->SetColour("logs_success_text", wxColour(0x2a, 0x8a, 0x3e));
-    cm->SetColour("logs_warning_text", wxColour(0xb5, 0x67, 0x00));
-    cm->SetColour("logs_error_text", wxColour(0xc8, 0x28, 0x29));
-    cm->SetColour("logs_critical_text", *wxWHITE);
-    cm->SetColour("logs_critical_back", wxColour(0xc8, 0x28, 0x29));
-    cm->SetColour("logs_critical_text_listctrl", wxColour(0xc8, 0x28, 0x29));
+    cm->SetDefaultColour("logs_success_text", wxColour(0x2a, 0x8a, 0x3e));
+    cm->SetDefaultColour("logs_warning_text", wxColour(0xb5, 0x67, 0x00));
+    cm->SetDefaultColour("logs_error_text", wxColour(0xc8, 0x28, 0x29));
+    cm->SetDefaultColour("logs_critical_text", *wxWHITE);
+    cm->SetDefaultColour("logs_critical_back", wxColour(0xc8, 0x28, 0x29));
+    cm->SetDefaultColour("logs_critical_text_listctrl", wxColour(0xc8, 0x28, 0x29));
   }
 }
 
@@ -3816,13 +3826,27 @@ void MainFrame::CreateMenubar() {
                 ApplyThemeToWindowTree(this, *g_ActiveTheme, false);
                 if (Manager::Get()->GetLogManager())
                   Manager::Get()->GetLogManager()->NotifyUpdate();
-                if (Manager::Get()->GetEditorManager()) {
-                  Manager::Get()
-                      ->GetEditorManager()
-                      ->RecreateOpenEditorStyles();
-                  if (EditorBase *sh =
-                          Manager::Get()->GetEditorManager()->GetEditor(
-                              GetStartHereTitle())) {
+                if (EditorManager *em = Manager::Get()->GetEditorManager()) {
+                  ConfigManager *edCfg =
+                      Manager::Get()->GetConfigManager("editor");
+                  wxString curSet = edCfg->Read(
+                      "/colour_sets/active_colour_set", wxEmptyString);
+                  if (curSet.IsEmpty() && em->GetColourSet())
+                    curSet = em->GetColourSet()->GetName();
+                  if (curSet.IsEmpty() || curSet == COLORSET_DEFAULT ||
+                      EditorColourSet::IsBuiltInAppTheme(curSet)) {
+                    const wxString targetSet =
+                        EditorColourSet::GetColourSetNameForAppTheme(
+                            wxString::FromUTF8(g_ActiveTheme->id));
+                    edCfg->Write("/colour_sets/active_colour_set", targetSet);
+                    EditorColourSet newSet(targetSet);
+                    if (em->GetColourSet() &&
+                        em->GetColourSet()->AreAllLexersLoaded())
+                      newSet.EnsureAllLexersLoaded();
+                    em->SetColourSet(&newSet);
+                  }
+                  em->RecreateOpenEditorStyles();
+                  if (EditorBase *sh = em->GetEditor(GetStartHereTitle())) {
                     static_cast<StartHerePage *>(sh)->Reload();
                   }
                 }
@@ -5155,6 +5179,8 @@ void MainFrame::ShowHideStartPage(bool forceHasProject, int forceState) {
     if (!sh) {
       sh = new StartHerePage(this, m_projectsHistory, m_filesHistory,
                              Manager::Get()->GetEditorManager()->GetNotebook());
+      if (g_ActiveTheme)
+        SyncColourManagerForTheme(*g_ActiveTheme);
     } else
       static_cast<StartHerePage *>(sh)->Reload();
   } else if (!show && sh)
